@@ -313,6 +313,11 @@ td {
   color: var(--muted);
 }
 
+td s {
+  margin-left: 4px;
+  color: var(--faint);
+}
+
 td:first-child {
   color: var(--text);
 }

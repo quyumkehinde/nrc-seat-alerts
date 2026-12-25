@@ -6,11 +6,11 @@ import {
   type VehicleSchedule,
 } from "@/lib/nrc";
 import { addDays, formatLong, today } from "@/lib/dates";
+import { FARE_PROMO, fareOn, hasFarePromo, naira } from "@/lib/fares";
 
 const LAGOS = "004a3e07-0b8b-4963-a7da-d6ddda455237"; // Ebute Metta
 const IBADAN = "ec4334a8-2c00-401f-a77e-fc2585fc55d3"; // Moniya
-
-const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
+const ABEOKUTA_CODE = "PWS";
 
 /**
  * Drop the honorific so rows stay narrow. Two stations omit the word
@@ -34,10 +34,17 @@ function duration(from: string, to: string): string {
 
 /** Keeps tables from rendering empty. */
 async function nextServiceDay(from: string, to: string) {
-  for (let i = 0; i < 5; i++) {
-    const date = addDays(today(), i);
-    const trips = await searchTrips(from, to, date);
-    if (trips.length) return { date, trips };
+  try {
+    for (let i = 0; i < 5; i++) {
+      const date = addDays(today(), i);
+      const trips = await searchTrips(from, to, date, { revalidate: 3600 });
+      if (trips.length) return { date, trips };
+    }
+  } catch (err) {
+    // At runtime, throwing keeps the last good page. A build has none to keep,
+    // and an NRC outage must not block a deploy.
+    if (process.env.NEXT_PHASE !== "phase-production-build") throw err;
+    console.error("blog: fare lookup failed during build", err);
   }
   return { date: today(), trips: [] as Trip[] };
 }
@@ -94,8 +101,48 @@ export async function LiveTimetable() {
   );
 }
 
-export async function LiveFares() {
-  const { trips } = await nextServiceDay(LAGOS, IBADAN);
+/** Current price, with the regular one struck through while discounted. */
+function Fare({
+  listed,
+  coachClass,
+  date,
+}: {
+  listed?: number;
+  coachClass: string;
+  date: string;
+}) {
+  if (!listed) return <>n/a</>;
+  const price = fareOn(listed, coachClass, date);
+  if (price === listed) return <>{naira(listed)}</>;
+  return (
+    <>
+      {naira(price)} <s>{naira(listed)}</s>
+    </>
+  );
+}
+
+/** Renders only while the festive discount is running. */
+export function PromoNote() {
+  if (!hasFarePromo(today())) return null;
+  return (
+    <p>
+      <strong>50% off for the holidays.</strong> The government has halved train
+      fares for travel from {formatLong(FARE_PROMO.from)} to{" "}
+      {formatLong(FARE_PROMO.until)}. Where a regular fare is crossed out below, the
+      price beside it is half of that fare. The NRC payment page shows the final
+      price.
+    </p>
+  );
+}
+
+export async function LiveFares({
+  from = LAGOS,
+  to = IBADAN,
+}: {
+  from?: string;
+  to?: string;
+}) {
+  const { date, trips } = await nextServiceDay(from, to);
   const coaches = trips[0]?.coaches ?? [];
 
   if (!coaches.length) {
@@ -121,8 +168,8 @@ export async function LiveFares() {
             return (
               <tr key={c.coachTypeId}>
                 <td>{c.coachTypeName}</td>
-                <td>{adult ? naira(adult) : "n/a"}</td>
-                <td>{child ? naira(child) : "n/a"}</td>
+                <td><Fare listed={adult} coachClass={c.coachTypeName} date={date} /></td>
+                <td><Fare listed={child} coachClass={c.coachTypeName} date={date} /></td>
               </tr>
             );
           })}
@@ -152,7 +199,7 @@ export async function LiveFareMatrix() {
       const to = byCode.get(toCode);
       if (!from || !to) return null;
 
-      const { trips } = await nextServiceDay(from.id, to.id);
+      const { date, trips } = await nextServiceDay(from.id, to.id);
       const coaches = trips[0]?.coaches;
       if (!coaches?.length) return null;
 
@@ -164,6 +211,7 @@ export async function LiveFareMatrix() {
       return {
         key: `${fromCode}-${toCode}`,
         band,
+        date,
         first: fareFor("First"),
         business: fareFor("Business"),
         standard: fareFor("Standard"),
@@ -191,9 +239,9 @@ export async function LiveFareMatrix() {
           {found.map((r) => (
             <tr key={r.key}>
               <td>{r.band}</td>
-              <td>{r.first ? naira(r.first) : "n/a"}</td>
-              <td>{r.business ? naira(r.business) : "n/a"}</td>
-              <td>{r.standard ? naira(r.standard) : "n/a"}</td>
+              <td><Fare listed={r.first} coachClass="First Class" date={r.date} /></td>
+              <td><Fare listed={r.business} coachClass="Business Class" date={r.date} /></td>
+              <td><Fare listed={r.standard} coachClass="Standard Class" date={r.date} /></td>
             </tr>
           ))}
         </tbody>
@@ -224,6 +272,12 @@ const weekday = (date: string) =>
 
 const runsOn = (service: VehicleSchedule, date: string) =>
   service[weekday(date)];
+
+const runDays = (service: VehicleSchedule) =>
+  (["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const)
+    .filter((d) => service[d])
+    .map((d) => d[0].toUpperCase() + d.slice(1))
+    .join(", ");
 
 const stops = (service: VehicleSchedule) => service.vehicleRouteSchedules ?? [];
 
@@ -317,6 +371,61 @@ export async function WeekSchedule() {
   );
 }
 
+/** Trains between Lagos and Abeokuta, one direction, with the days they run. */
+export async function AbeokutaTimes({ toLagos = false }: { toLagos?: boolean }) {
+  const [fromCode, toCode] = toLagos
+    ? [ABEOKUTA_CODE, "MJS"]
+    : ["MJS", ABEOKUTA_CODE];
+
+  const rows = (await getTimetable())
+    .flatMap((s) => {
+      const from = stops(s).find((x) => x.stationCode === fromCode);
+      const to = stops(s).find((x) => x.stationCode === toCode);
+      if (!from || !to || from.sequence >= to.sequence) return [];
+      return [{ s, departs: from.departureTime, arrives: to.arrivalTime }];
+    })
+    .sort((a, b) => a.departs.localeCompare(b.departs));
+
+  if (!rows.length) {
+    return <p>The published timetable is unavailable right now.</p>;
+  }
+
+  return (
+    <div className="scroll-x">
+      <table>
+        <thead>
+          <tr>
+            <th>Train</th>
+            <th>Departs</th>
+            <th>Arrives</th>
+            <th>Journey</th>
+            <th>Runs</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ s, departs, arrives }) => (
+            <tr key={`${s.vehicleCode}-${departs}`}>
+              <td>{s.vehicleCode}</td>
+              <td>{departs}</td>
+              <td>{arrives}</td>
+              <td>{duration(departs, arrives)}</td>
+              <td>{runDays(s)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export async function AbeokutaFares() {
+  const abeokuta = (await getStations()).find((s) => s.code === ABEOKUTA_CODE);
+  if (!abeokuta) {
+    return <p>Fares are unavailable from the booking system right now.</p>;
+  }
+  return <LiveFares to={abeokuta.id} />;
+}
+
 /** Station-by-station call times for every published service. */
 export async function StationCallTimes() {
   const services = await getTimetable();
@@ -326,9 +435,6 @@ export async function StationCallTimes() {
     <>
       {services.map((s) => {
         const list = stops(s);
-        const days = (["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const)
-          .filter((d) => s[d])
-          .map((d) => d[0].toUpperCase() + d.slice(1));
 
         return (
           <details key={`${s.vehicleCode}-${list[0].departureTime}`}>
@@ -337,7 +443,7 @@ export async function StationCallTimes() {
               {isFromLagos(s) ? "Lagos to Ibadan" : "Ibadan to Lagos"}
             </summary>
             <p className="meta" style={{ margin: "0 0 8px" }}>
-              Runs {days.join(", ")}
+              Runs {runDays(s)}
               {s.totalTime ? ` · ${s.totalTime} minutes end to end` : ""}
             </p>
             <div className="scroll-x">

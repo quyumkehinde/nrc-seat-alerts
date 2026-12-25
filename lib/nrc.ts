@@ -177,10 +177,12 @@ export const getTimetable = cached(
   }
 )
 
+/** Live by default, because seats move. Pass `revalidate` when only fares matter. */
 export async function searchTrips(
   fromStation: string,
   toStation: string,
-  travelDate: string
+  travelDate: string,
+  { revalidate }: { revalidate?: number } = {}
 ): Promise<Trip[]> {
   const query = new URLSearchParams({
     fromStation,
@@ -189,9 +191,9 @@ export async function searchTrips(
     routeNumber: ROUTE_NUMBER,
   })
   try {
-    return await request<Trip[]>(`/search/search-trips?${query}`, {
-      cache: 'no-store',
-    })
+    return await request<Trip[]>(`/search/search-trips?${query}`,
+      revalidate ? { next: { revalidate } } : { cache: 'no-store' }
+    )
   } catch (err) {
     // "No train runs that day" arrives as an error, not an empty success.
     if (err instanceof NrcApiError && err.apiMessage === 'NO_SUCH_TRIP_EXIST') return []

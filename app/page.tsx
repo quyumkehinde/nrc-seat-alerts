@@ -1,7 +1,8 @@
 import { getStations, getMaxBookingDays } from "@/lib/nrc";
 import Link from "next/link";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
-import { FAQ } from "@/content/faq";
+import { getFaq } from "@/content/faq";
+import { today } from "@/lib/dates";
 import { POSTS } from "@/content/posts";
 import AlertForm from "./form";
 
@@ -12,6 +13,8 @@ export default async function Home() {
     getStations(),
     getMaxBookingDays(),
   ]);
+
+  const faq = getFaq(today());
 
   // Only claims what the page actually offers.
   const schema = {
@@ -30,7 +33,7 @@ export default async function Home() {
   const faqSchema = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: FAQ.map(({ q, a }) => ({
+    mainEntity: faq.map(({ q, a }) => ({
       "@type": "Question",
       name: q,
       acceptedAnswer: { "@type": "Answer", text: a },
@@ -53,7 +56,7 @@ export default async function Home() {
 
       <section className="prose" style={{ marginTop: 26 }}>
         <h2>Common questions</h2>
-        {FAQ.map(({ q, a }) => (
+        {faq.map(({ q, a }) => (
           <details key={q}>
             <summary>{q}</summary>
             <p>{a}</p>

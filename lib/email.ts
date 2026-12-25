@@ -3,13 +3,12 @@ import { Resend } from 'resend'
 import { env } from './env.ts'
 import { escapeHtml } from './html.ts'
 import { formatLong } from './dates.ts'
+import { fareOn, naira } from './fares.ts'
 import type { Subscription } from './supabase.ts'
 import type { TripMatch } from './match.ts'
 
 let client: Resend | undefined
 const resend = () => (client ??= new Resend(env.resendApiKey))
-
-const naira = (amount: number) => `₦${amount.toLocaleString('en-NG')}`
 
 const confirmUrl = (token: string) =>
   `${env.siteUrl}/api/confirm?token=${encodeURIComponent(token)}`
@@ -73,7 +72,7 @@ export async function sendSeatAlert(
       const seats = coaches
         .map((coach) => {
           const adult = coach.travellerCategory.find((t) => t.name === 'Adult')
-          const fare = adult ? ` &middot; ${naira(adult.fareValue)}` : ''
+          const fare = adult ? ` &middot; ${naira(fareOn(adult.fareValue, coach.coachTypeName, sub.travel_date))}` : ''
           return `<div style="font-size:14px;color:#6f6f6f;padding:3px 0">
             <span style="display:inline-block;width:6px;height:6px;border-radius:50%;
                          background:#15803d;margin-right:7px"></span>

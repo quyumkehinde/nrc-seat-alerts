@@ -5,8 +5,11 @@ import { POSTS, findPost } from "@/content/posts";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { formatLong } from "@/lib/dates";
 import {
+  AbeokutaFares,
+  AbeokutaTimes,
   LiveFareMatrix,
   LiveFares,
+  PromoNote,
   StationCallTimes,
   StationList,
   WeekSchedule,
@@ -42,14 +45,93 @@ export async function generateMetadata({
 const Cta = () => (
   <div className="cta">
     <p>
-      Tickets sell out within days of a date opening. Get an email the moment
-      seats appear on the trip you want.
+      Popular trains can sell out within hours of a date opening. Get an email
+      the moment seats appear on the trip you want.
     </p>
     <Link href="/">Set up a free seat alert</Link>
   </div>
 );
 
 function Body({ slug }: { slug: string }) {
+  if (slug === "lagos-abeokuta-train") {
+    return (
+      <>
+        <p>
+          Yes, you can take the train from Lagos to Abeokuta. There is no
+          separate Abeokuta service: you ride the Lagos-Ibadan train and get off
+          at <strong>Professor Wole Soyinka Station</strong>, about an hour and a
+          half after leaving Ebute Metta. You only pay for the part you travel.
+        </p>
+
+        <h2>Lagos to Abeokuta train times</h2>
+        <p>
+          Times are from Mobolaji Johnson Station in Ebute Metta, read live from
+          the NRC timetable. They change with the day of the week, so check the
+          last column.
+        </p>
+        <AbeokutaTimes />
+
+        <h2>Abeokuta to Lagos train times</h2>
+        <p>
+          These trains start in Ibadan and reach Abeokuta about an hour later.
+          Arrival times are for Ebute Metta, the last stop.
+        </p>
+        <AbeokutaTimes toLagos />
+
+        <h2>How much is the train from Lagos to Abeokuta?</h2>
+        <PromoNote />
+        <AbeokutaFares />
+        <p>
+          The fare is the same in both directions. It is also the same from any
+          Lagos station, so boarding at Agege costs as much as boarding at Ebute
+          Metta. For the rest of the line, see{" "}
+          <Link href="/blog/lagos-ibadan-train-ticket-prices">
+            all Lagos-Ibadan train fares
+          </Link>
+          .
+        </p>
+
+        <h2>Which station should you use?</h2>
+        <p>
+          In Lagos, every train calls at <strong>Ebute Metta</strong> (Mobolaji
+          Johnson Station) and <strong>Agege</strong> (Babatunde Raji Fashola
+          Station). Most also stop at Agbado, but the express services skip it.
+          In Abeokuta there is one stop, Professor Wole Soyinka Station, and
+          every train calls there. The{" "}
+          <Link href="/blog/lagos-ibadan-train-schedule">full timetable</Link>{" "}
+          lists the times at each station.
+        </p>
+
+        <h2>How to book</h2>
+        <ul>
+          <li>
+            Go to <a href="https://nrc.gsds.ng">nrc.gsds.ng</a> and sign in or
+            create an account.
+          </li>
+          <li>
+            Choose your Lagos station as the departure and Professor Wole Soyinka
+            Station, Abeokuta as the arrival. Swap them for the return trip.
+          </li>
+          <li>Pick a date, a train and a class, then pay by card.</li>
+        </ul>
+        <p>
+          Booking opens only about <strong>three days ahead</strong>, and there
+          are no refunds. Our{" "}
+          <Link href="/blog/how-to-book-lagos-ibadan-train">booking guide</Link>{" "}
+          covers each step.
+        </p>
+
+        <h2>If your date is sold out</h2>
+        <p>
+          Abeokuta passengers share seats with everyone going to Ibadan, so
+          trains can fill up even for this shorter trip. Set an alert with
+          Abeokuta as your stop and we&rsquo;ll email you if seats open.
+        </p>
+        <Cta />
+      </>
+    );
+  }
+
   if (slug === "lagos-ibadan-train-schedule") {
     return (
       <>
@@ -98,9 +180,10 @@ function Body({ slug }: { slug: string }) {
       <>
         <p>
           There are three classes on the Lagos-Ibadan train. Fares are the same
-          in both directions and have been stable, but the table below is read
-          live from the NRC booking system so it cannot go out of date.
+          in both directions, and the regular prices below come from the NRC
+          booking system, refreshed hourly.
         </p>
+        <PromoNote />
         <LiveFares />
         <h2>Which class is worth it?</h2>
         <p>
@@ -199,7 +282,7 @@ export default async function BlogPost({
     headline: post.title,
     description: post.description,
     datePublished: post.published,
-    dateModified: post.published,
+    dateModified: post.updated ?? post.published,
     mainEntityOfPage: `${SITE_URL}/blog/${post.slug}`,
     publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
     author: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
@@ -215,7 +298,7 @@ export default async function BlogPost({
         ← Guides
       </Link>
       <h1>{post.h1}</h1>
-      <p className="meta">Updated {formatLong(post.published)}</p>
+      <p className="meta">Updated {formatLong(post.updated ?? post.published)}</p>
       <div className="prose">
         <Body slug={slug} />
       </div>

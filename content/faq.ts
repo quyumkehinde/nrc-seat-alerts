@@ -14,7 +14,7 @@ export const FAQ = [
   },
   {
     q: "Why are tickets always sold out?",
-    a: "A date only becomes bookable when it enters the rolling three-day window, and popular services are taken within hours of opening. NRC states that all sales are final and the booking system blocks cancellation after payment, so a sold-out date usually stays sold out. The dependable way to get a seat is to be there the moment your date opens.",
+    a: "A date only becomes bookable when it enters the rolling three-day window, and popular services are taken within hours of opening. Tickets cannot be cancelled after payment, but NRC sometimes releases more seats for a date that has sold out. The best way to get one is to be there the moment your date opens, or to set an alert in case more seats are released.",
   },
   {
     q: "Is this the official NRC booking site?",

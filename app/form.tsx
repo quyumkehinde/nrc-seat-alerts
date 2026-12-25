@@ -218,8 +218,7 @@ export default function AlertForm({
             ) : (
               <>
                 <span className="dot muted" />
-                Sold out. Tickets cannot be cancelled, so this date is unlikely
-                to reopen.
+                Not available. Sign up to get notified if seats open.
               </>
             )}
           </p>

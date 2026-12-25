@@ -164,21 +164,20 @@ function Body({ slug }: { slug: string }) {
         through.
       </p>
       <p>
-        This matters more than it first appears: because tickets cannot be
-        handed back, a date that has sold out generally{" "}
-        <strong>stays</strong> sold out. Waiting for someone else to drop a
-        seat is not a plan.
+        So seats on a sold-out date don&rsquo;t come back through
+        cancellations. They can still reappear, though, because NRC sometimes
+        releases more.
       </p>
       <h2>What to do when a date is sold out</h2>
       <p>
-        The seats you want are almost always released with the date itself, not
-        recovered afterwards. So the aim is not to catch a cancellation, it is
-        to be there the moment your travel date first enters the booking
-        window.
+        Set an alert for it. If NRC releases more seats, you&rsquo;ll get an
+        email. If your travel date hasn&rsquo;t opened yet, set one now so you
+        hear as soon as it enters the booking window.
       </p>
       <p>
-        That moment is not announced, and checking the site by hand every day is
-        how most people miss it. Watching for it is exactly what this site does.
+        Neither moment is announced, and checking the site by hand every day is
+        how most people miss them. Watching for them is exactly what this site
+        does.
       </p>
       <Cta />
     </>
